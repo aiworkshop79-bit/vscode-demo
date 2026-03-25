@@ -1,0 +1,8 @@
+{
+  "name": "fejfajas-netlify",
+  "version": "1.0.0",
+  "description": "Fejfajas.hu MVP – Netlify deployment",
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  }
+}
