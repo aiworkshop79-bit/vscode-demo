@@ -82,14 +82,16 @@ exports.handler = async (event) => {
   }
 
   // ── Adatok betöltése Netlify Blobs-ból ────────────────────────────────────
-  const store = getStore('reports');
-  let data;
+  let data = { reports: [] };
+  let store = null;
   try {
-    data = await store.get('all', { type: 'json' });
-  } catch {
-    data = null;
+    store = getStore('reports');
+    const raw = await store.get('all', { type: 'json' });
+    if (raw) data = raw;
+  } catch (err) {
+    console.error('Blobs betöltési hiba:', err.message);
+    // Folytatjuk üres adatokkal – az aktuális beküldés még feldolgozásra kerül
   }
-  if (!data) data = { reports: [] };
 
   // ── Új bejegyzés + régi törlése ───────────────────────────────────────────
   const cutoff = new Date(Date.now() - RETENTION_HOURS * 3_600_000).toISOString();
@@ -104,7 +106,13 @@ exports.handler = async (event) => {
 
   data.reports = data.reports.filter(r => r.timestamp >= cutoff);
 
-  await store.set('all', JSON.stringify(data));
+  if (store) {
+    try {
+      await store.set('all', JSON.stringify(data));
+    } catch (err) {
+      console.error('Blobs mentési hiba:', err.message);
+    }
+  }
 
   // ── Számítás ──────────────────────────────────────────────────────────────
   const windowCutoff = new Date(Date.now() - TIME_WINDOW_HOURS * 3_600_000).toISOString();
